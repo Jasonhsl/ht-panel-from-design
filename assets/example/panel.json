@@ -1,0 +1,214 @@
+{
+  "bundle": "设施面板示例",
+  "designScale": 2,
+  "resources": {
+    "assets/设施面板示例/status.svg": "status.svg"
+  },
+  "pages": [
+    {
+      "name": "概览",
+      "size": [
+        960,
+        600
+      ],
+      "background": "#0a2030",
+      "tabs": {
+        "period": "day"
+      },
+      "nodes": [
+        {
+          "tag": "heading",
+          "kind": "heading",
+          "label": "运行概况标题",
+          "rect": [
+            40,
+            20,
+            470,
+            68
+          ],
+          "attrs": {
+            "text": "设备运行概况"
+          }
+        },
+        {
+          "tag": "statusLight",
+          "kind": "svg",
+          "label": "状态图标",
+          "rect": [
+            42,
+            117,
+            44,
+            44
+          ],
+          "attrs": {
+            "source": "assets/设施面板示例/status.svg"
+          }
+        },
+        {
+          "tag": "onlineLabel",
+          "kind": "text",
+          "label": "指标名称",
+          "rect": [
+            96,
+            90,
+            230,
+            64
+          ],
+          "attrs": {
+            "text": "在线设备",
+            "color": "#abc7d8",
+            "font": "normal 16px \"Microsoft YaHei\",sans-serif"
+          }
+        },
+        {
+          "tag": "online",
+          "kind": "metric",
+          "label": "在线设备数",
+          "rect": [
+            96,
+            143,
+            290,
+            74
+          ],
+          "attrs": {
+            "value": 128,
+            "unit": " 台",
+            "font": "bold 27px Arial,\"Microsoft YaHei\",sans-serif",
+            "color": "#60ece4"
+          }
+        },
+        {
+          "tag": "capacity",
+          "kind": "progress",
+          "label": "在线设备占比",
+          "rect": [
+            48,
+            235,
+            850,
+            12
+          ],
+          "attrs": {
+            "current": 128,
+            "total": 160,
+            "currentSourceTag": "online",
+            "currentSourceKey": "value"
+          }
+        },
+        {
+          "tag": "dayTab",
+          "kind": "tab",
+          "label": "日页签",
+          "rect": [
+            626,
+            30,
+            116,
+            52
+          ],
+          "tab": {
+            "group": "period",
+            "key": "day"
+          },
+          "attrs": {
+            "text": "日"
+          }
+        },
+        {
+          "tag": "weekTab",
+          "kind": "tab",
+          "label": "周页签",
+          "rect": [
+            760,
+            30,
+            116,
+            52
+          ],
+          "tab": {
+            "group": "period",
+            "key": "week"
+          },
+          "attrs": {
+            "text": "周"
+          }
+        },
+        {
+          "tag": "dayTrend",
+          "kind": "chart",
+          "label": "日趋势",
+          "rect": [
+            32,
+            270,
+            896,
+            302
+          ],
+          "tab": {
+            "group": "period",
+            "key": "day"
+          },
+          "attrs": {
+            "chartType": "line",
+            "categories": [
+              "08:00",
+              "10:00",
+              "12:00",
+              "14:00",
+              "16:00"
+            ],
+            "series": [
+              {
+                "name": "在线",
+                "data": [
+                  110,
+                  120,
+                  115,
+                  126,
+                  128
+                ]
+              }
+            ],
+            "unit": "台",
+            "showLegend": true
+          }
+        },
+        {
+          "tag": "weekTable",
+          "kind": "table",
+          "label": "周统计表",
+          "rect": [
+            32,
+            270,
+            896,
+            302
+          ],
+          "tab": {
+            "group": "period",
+            "key": "week"
+          },
+          "attrs": {
+            "columns": [
+              {
+                "key": "zone",
+                "title": "区域",
+                "width": 2
+              },
+              {
+                "key": "count",
+                "title": "在线设备",
+                "width": 1
+              }
+            ],
+            "rows": [
+              {
+                "zone": "一区",
+                "count": 76
+              },
+              {
+                "zone": "二区",
+                "count": 52
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

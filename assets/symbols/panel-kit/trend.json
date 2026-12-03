@@ -1,0 +1,95 @@
+{
+  "width": 340,
+  "height": 150,
+  "fitSize": true,
+  "pixelPerfect": false,
+  "interactive": true,
+  "comps": [],
+  "dataBindings": [
+    {
+      "attr": "categories",
+      "name": "横轴分类",
+      "valueType": "Object",
+      "defaultValue": [
+        "周一",
+        "周二",
+        "周三",
+        "周四",
+        "周五"
+      ]
+    },
+    {
+      "attr": "series",
+      "name": "系列数据",
+      "valueType": "Object",
+      "defaultValue": [
+        {
+          "name": "本周",
+          "data": [
+            12,
+            19,
+            14,
+            22,
+            18
+          ]
+        },
+        {
+          "name": "上周",
+          "data": [
+            9,
+            13,
+            16,
+            12,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "attr": "chartType",
+      "name": "图表类型（line / bar）",
+      "valueType": "String",
+      "defaultValue": "line"
+    },
+    {
+      "attr": "colors",
+      "name": "系列颜色",
+      "valueType": "ColorArray",
+      "defaultValue": [
+        "#29BBFF",
+        "#F3BE59"
+      ]
+    },
+    {
+      "attr": "unit",
+      "name": "纵轴单位",
+      "valueType": "String",
+      "defaultValue": "kWh"
+    },
+    {
+      "attr": "showLegend",
+      "name": "显示图例",
+      "valueType": "Boolean",
+      "defaultValue": true
+    },
+    {
+      "attr": "axisColor",
+      "name": "文字颜色",
+      "valueType": "Color",
+      "defaultValue": "#A9C6DF"
+    },
+    {
+      "attr": "gridColor",
+      "name": "网格线颜色",
+      "valueType": "Color",
+      "defaultValue": "rgba(128,170,205,0.28)"
+    },
+    {
+      "attr": "fontSize",
+      "name": "字号",
+      "valueType": "Number",
+      "defaultValue": 11
+    }
+  ],
+  "renderHTML": "__ht__function(data, gv, cache) {\n  if (!cache.htmlView) {\n    var host = cache.htmlView = document.createElement('div');\n    host.style.cssText = 'position:absolute;overflow:hidden';\n    var symbol = data.getImage();\n    if (typeof symbol === 'string') symbol = ht.Default.getImage(symbol);\n    var defaults = {};\n    symbol.dataBindings.forEach(function(field) { defaults[field.attr] = field.defaultValue; });\n\n    function value(key) {\n      var v = cache.registry ? cache.registry.dataBinding.value[key] : data.a(key);\n      return v === undefined ? defaults[key] : v;\n    }\n    function mount() {\n      if (cache.surface) return;\n      // A registered synchronous component supplies the application's ECharts module.\n      if (typeof window.createDynamicIcon === 'function') {\n        var registry = {};\n        var child = window.createDynamicIcon('panel-kit-trend', { data: data, gv: gv, cache: registry });\n        if (registry.panelEngine && registry.panelSurface && registry.unmountPanel) {\n          cache.registry = registry;\n          cache.surface = registry.panelSurface;\n          host.appendChild(child);\n        }\n      }\n      if (!cache.surface) {\n        cache.surface = document.createElement('div');\n        cache.surface.style.cssText = 'width:100%;height:100%';\n        host.appendChild(cache.surface);\n      }\n    }\n    function startChart(engine, width, height, ratio, renderer) {\n      var options = { width: width, height: height, devicePixelRatio: ratio, renderer: renderer };\n      try {\n        return engine.init(cache.surface, null, options);\n      } catch (error) {\n        if (renderer === 'canvas') throw error;\n        // Older or selective builds may reject the SVG request instead of selecting Canvas.\n        var partial = engine.getInstanceByDom(cache.surface);\n        if (partial) partial.dispose();\n        cache.surface.replaceChildren();\n        options.renderer = 'canvas';\n        return engine.init(cache.surface, null, options);\n      }\n    }\n    function draw() {\n      if (!host.isConnected || host.style.display === 'none') return;\n      if (cache.registry) {\n        window.createDynamicIcon('panel-kit-trend', { data: data, gv: gv, cache: cache.registry });\n      }\n      mount();\n      var engine = cache.registry ? cache.registry.panelEngine : window.echarts;\n      if (!engine) {\n        cache.surface.textContent = '请在宿主中加载 ECharts';\n        cache.surface.style.color = '#D4E7FA';\n        return;\n      }\n      var width = Math.round(host.clientWidth);\n      var height = Math.round(host.clientHeight);\n      if (width < 1 || height < 1) return;\n      var ratio = Math.max(2, Math.ceil((window.devicePixelRatio || 1) * gv.getZoom()));\n      var previous, renderer = 'svg';\n      if (cache.chart && cache.canvasRatio && ratio > cache.canvasRatio) {\n        // ECharts 5 takes DPR at init time. Preserve the legend selection when resampling.\n        previous = cache.chart.getOption();\n        cache.chart.dispose();\n        cache.chart = null;\n        renderer = 'canvas';\n      }\n      if (!cache.chart) {\n        cache.surface.textContent = '';\n        cache.chart = startChart(engine, width, height, ratio, renderer);\n        cache.canvasRatio = cache.surface.querySelector('svg') ? 0 : ratio;\n        if (previous) cache.chart.setOption(previous, true);\n      } else if (cache.chart.getWidth() !== width || cache.chart.getHeight() !== height) {\n        cache.chart.resize({ width: width, height: height });\n      }\n      var categories = value('categories'), rows = value('series'), colors = value('colors');\n      categories = Array.isArray(categories) ? categories : [];\n      rows = Array.isArray(rows) ? rows : [];\n      var type = value('chartType') === 'bar' ? 'bar' : 'line';\n      var axis = value('axisColor'), grid = value('gridColor'), unit = value('unit') || '';\n      var size = Math.max(1, Number(value('fontSize')) || 11), legend = !!value('showLegend');\n      var key = JSON.stringify([categories, rows, type, colors, axis, grid, unit, size, legend]);\n      if (cache.signature === key) return;\n      var series = rows.filter(function(row) { return row && Array.isArray(row.data); }).map(function(row) {\n        return { type: type, name: row.name == null ? '' : String(row.name), data: row.data,\n          showSymbol: false, connectNulls: false, lineStyle: { width: 2 }, barMaxWidth: 13 };\n      });\n      var labels = { color: axis, fontSize: size };\n      var option = {\n        animation: false,\n        textStyle: { fontFamily: 'Microsoft YaHei, sans-serif' },\n        grid: { left: 5, right: 12, top: Math.max(legend ? size + 18 : 8, unit ? 25 : 8), bottom: 5, containLabel: true },\n        tooltip: { trigger: 'axis', renderMode: 'richText', confine: true },\n        legend: { show: legend, right: 3, top: 0, itemWidth: 14, itemHeight: 3, textStyle: labels },\n        xAxis: { type: 'category', data: categories, boundaryGap: type === 'bar', axisLabel: labels,\n          axisTick: { show: false }, axisLine: { lineStyle: { color: grid } } },\n        yAxis: { type: 'value', name: unit, nameGap: 8, nameTextStyle: labels, axisLabel: labels,\n          axisLine: { show: false }, axisTick: { show: false },\n          splitLine: { lineStyle: { color: grid, type: 'dashed' } } },\n        series: series\n      };\n      if (Array.isArray(colors) && colors.length) option.color = colors;\n      cache.chart.setOption(option, true);\n      cache.signature = key;\n    }\n    host.layoutHTML = function() { gv.layoutHTML(data, host); draw(); };\n    function release() {\n      if (cache.chart) cache.chart.dispose();\n      if (cache.registry) cache.registry.unmountPanel();\n      host.replaceChildren();\n      cache.registry = cache.surface = cache.chart = cache.signature = null;\n      cache.canvasRatio = 0;\n    }\n    // Some GraphView versions retain HTML nodes with display:none when tabs hide.\n    var hidden = false;\n    var observer = new MutationObserver(function() {\n      var next = host.style.display === 'none';\n      if (next === hidden) return;\n      hidden = next;\n      if (hidden) release(); else draw();\n    });\n    host.onHTMLAdded = function() {\n      hidden = host.style.display === 'none';\n      observer.observe(host, { attributes: true, attributeFilter: ['style'] });\n      draw();\n    };\n    host.onHTMLRemoved = function() { observer.disconnect(); release(); };\n    cache.draw = draw;\n  }\n  cache.draw();\n  return cache.htmlView;\n}"
+}

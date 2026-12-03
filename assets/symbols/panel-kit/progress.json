@@ -1,0 +1,70 @@
+{
+  "width": 160,
+  "height": 8,
+  "fitSize": false,
+  "comps": [],
+  "dataBindings": [
+    {
+      "attr": "current",
+      "name": "当前值",
+      "valueType": "Number",
+      "defaultValue": 0
+    },
+    {
+      "attr": "total",
+      "name": "总量",
+      "valueType": "Number",
+      "defaultValue": 100
+    },
+    {
+      "attr": "color",
+      "name": "进度颜色",
+      "valueType": "Color",
+      "defaultValue": "#3adbce"
+    },
+    {
+      "attr": "trackColor",
+      "name": "轨道颜色",
+      "valueType": "Color",
+      "defaultValue": "#204153"
+    },
+    {
+      "attr": "radius",
+      "name": "圆角",
+      "valueType": "Number",
+      "defaultValue": 2
+    },
+    {
+      "attr": "shown",
+      "name": "显示",
+      "valueType": "Boolean",
+      "defaultValue": true
+    },
+    {
+      "attr": "currentSourceTag",
+      "name": "当前数量源图元 tag",
+      "valueType": "String",
+      "defaultValue": ""
+    },
+    {
+      "attr": "currentSourceKey",
+      "name": "当前数量源属性",
+      "valueType": "String",
+      "defaultValue": "value"
+    },
+    {
+      "attr": "totalSourceTag",
+      "name": "总量源图元 tag",
+      "valueType": "String",
+      "defaultValue": ""
+    },
+    {
+      "attr": "totalSourceKey",
+      "name": "总量源属性",
+      "valueType": "String",
+      "defaultValue": "value"
+    }
+  ],
+  "renderHTML": "__ht__function(data,view,cache) {\n    var key = \"progress\", host = cache.htmlView;\n    function get(name, fallback) {\n        var value = data.a(name);\n        return value === undefined ? fallback : value;\n    }\n    function url(path) {\n        if (!path) return '';\n        var value = ht.Default.convertURL ? ht.Default.convertURL(path) : path;\n        return typeof value === 'object' ? value.res : value;\n    }\n    if (!host) {\n        host = cache.htmlView = document.createElement('div');\n        host.style.cssText = 'position:absolute;pointer-events:none;overflow:visible';\n        var stage = cache.stage = document.createElement('div');\n        stage.style.cssText = 'position:relative;box-sizing:border-box;display:flex;align-items:center;transform-origin:0 0';\n        host.appendChild(stage);\n        if (key==='svg') {\n            cache.art = document.createElement('img');\n            cache.art.alt='';\n            cache.art.style.cssText='display:block;width:100%;height:100%;pointer-events:none';\n            stage.appendChild(cache.art);\n        } else if (key==='progress') {\n            cache.bar=document.createElement('div');\n            cache.bar.style.height='100%';stage.appendChild(cache.bar);\n        } else if (key!=='box') {\n            cache.label=document.createElement('span');\n            cache.label.style.cssText='display:inline-block;position:relative;white-space:nowrap;max-width:100%';\n            stage.appendChild(cache.label);\n        }\n        host.layoutHTML=function(){\n            view.layoutHTML(data,host,!data.getRotation());\n            var w=data.getWidth(), h=data.getHeight();\n            stage.style.width=w+'px';stage.style.height=h+'px';\n            stage.style.transform='scale('+((parseFloat(host.style.width)||w)/(w||1))+','+((parseFloat(host.style.height)||h)/(h||1))+')';\n        };\n    }\n    var stage=cache.stage,label=cache.label;\n    stage.style.display=get('shown',true)?'flex':'none';\n    if (key==='svg') {\n        var path=get('source','');\n        if (cache.path!==path) {\n            cache.path=path;\n            if (path) cache.art.src=url(path); else cache.art.removeAttribute('src');\n        }\n        cache.art.style.objectFit=get('fit','contain');\n    } else if (key==='box' || key==='tab') {\n        var on=key==='tab' && get('active',false);\n        stage.style.background=on?get('activeBackground','#176784'):get('background',key==='tab'?'#123147':'#0e293b');\n        stage.style.border=get('border','0');stage.style.borderRadius=get('radius',0)+'px';\n    } else if (key==='progress') {\n        stage.style.overflow='hidden';stage.style.borderRadius=get('radius',2)+'px';\n        stage.style.background=get('trackColor','#204153');cache.bar.style.background=get('color','#3adbce');\n        function readLinked(prefix,fallback){\n            var tag=get(prefix+'SourceTag',''), dm=data.getDataModel(), source=tag && dm && dm.getDataByTag(tag);\n            if(!source)return fallback;\n            var value=source.a(get(prefix+'SourceKey','value'));\n            return value===undefined?fallback:value;\n        }\n        cache.paintProgress=function(){\n            var current=Number(readLinked('current',get('current',0)));\n            var total=Number(readLinked('total',get('total',100)));\n            var ratio=total>0 && isFinite(current) && isFinite(total)?Math.max(0,Math.min(1,current/total)):0;\n            cache.bar.style.width=(ratio*100)+'%';\n        };\n        if(!cache.syncLinks){\n            cache.notify=function(e){\n                if(e.data===data || !e.data || !e.data.getTag)return;\n                var t=e.data.getTag(), a=get('currentSourceTag',''), b=get('totalSourceTag','');\n                if(t===a||t===b||e.property==='tag')cache.paintProgress();\n            };\n            cache.members=function(){cache.paintProgress();};\n            cache.unlisten=function(){\n                if(!cache.linkModel)return;\n                cache.linkModel.removeDataPropertyChangeListener(cache.notify);\n                cache.linkModel.removeDataModelChangeListener(cache.members);\n                cache.linkModel=null;\n            };\n            cache.syncLinks=function(){\n                var dm=data.getDataModel(), linked=get('currentSourceTag','')||get('totalSourceTag','');\n                if(cache.linkModel && (cache.linkModel!==dm || !linked))cache.unlisten();\n                if(dm && linked && !cache.linkModel){\n                    cache.linkModel=dm;dm.addDataPropertyChangeListener(cache.notify);dm.addDataModelChangeListener(cache.members);\n                }\n            };\n            host.onHTMLAdded=function(){cache.syncLinks();cache.paintProgress();};\n            host.onHTMLRemoved=cache.unlisten;\n        }\n        cache.syncLinks();cache.paintProgress();\n    }\n    if (label) {\n        var title=key==='heading';\n        var fontPath=get('fontResource',''),family=get('fontFamily','YouSheBiaoTiHei');\n        if(fontPath && document.fonts && window.FontFace){\n            var resolved=url(fontPath),registry=document.__htPanelKitFonts||(document.__htPanelKitFonts=new Map());\n            var id=family+'|'+resolved;\n            if(!registry.has(id)){\n                var face=new FontFace(family,'url('+JSON.stringify(resolved)+')');\n                registry.set(id,face);document.fonts.add(face);face.load().catch(function(){registry.delete(id);document.fonts.delete(face);});\n            }\n        }\n        label.style.font=get('font',title?'normal 24px YouSheBiaoTiHei,\"Microsoft YaHei\",sans-serif':'normal 16px \"Microsoft YaHei\",sans-serif');\n        label.style.lineHeight='normal';label.style.letterSpacing='0px';label.style.fontOpticalSizing='auto';\n        var align=get('align',key==='tab'?'center':'left');\n        stage.style.justifyContent=align==='right'?'flex-end':align==='center'?'center':'flex-start';\n        var val=get(key==='metric'?'value':'text',key==='metric'?0:key==='tab'?'日':'标题');\n        var text=val==null || val==='' ? '' : String(val);\n        if(key==='metric' && text){\n            if(get('grouping',false) && isFinite(Number(val)))text=Number(val).toLocaleString('en-US',{maximumFractionDigits:12});\n            text+=get('unit','')||'';\n        }\n        label.textContent=text;label.title=text;label.style.color=get('color','#eef6ff');\n        if (title) {\n            label.style.backgroundImage='linear-gradient(180deg,'+get('color','#ffffff')+' 25%,'+get('endColor','#a4bff2')+' 98%)';\n            label.style.backgroundClip='text';label.style.webkitBackgroundClip='text';label.style.webkitTextFillColor='transparent';\n            stage.style.filter='drop-shadow('+get('shadow','0px 4px 4px rgba(3,10,27,.3963)')+')';\n        }\n    }\n    return host;\n}",
+  "pixelPerfect": false
+}

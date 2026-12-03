@@ -1,0 +1,110 @@
+{
+  "width": 340,
+  "height": 140,
+  "fitSize": true,
+  "pixelPerfect": false,
+  "interactive": true,
+  "comps": [],
+  "dataBindings": [
+    {
+      "attr": "columns",
+      "name": "列定义",
+      "valueType": "Object",
+      "defaultValue": [
+        {
+          "key": "name",
+          "title": "设备",
+          "width": 2
+        },
+        {
+          "key": "count",
+          "title": "数量",
+          "width": 1
+        },
+        {
+          "key": "status",
+          "title": "状态",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "attr": "rows",
+      "name": "行数据",
+      "valueType": "Object",
+      "defaultValue": [
+        {
+          "name": "一层照明",
+          "count": 6,
+          "status": "在线"
+        },
+        {
+          "name": "二层照明",
+          "count": 0,
+          "status": "待巡检"
+        }
+      ]
+    },
+    {
+      "attr": "rowTextColor",
+      "name": "行文字颜色",
+      "valueType": "Color",
+      "defaultValue": "#E0EEFD"
+    },
+    {
+      "attr": "headerTextColor",
+      "name": "表头文字颜色",
+      "valueType": "Color",
+      "defaultValue": "#ADCBE4"
+    },
+    {
+      "attr": "headerBackground",
+      "name": "表头底色",
+      "valueType": "Color",
+      "defaultValue": "#194169"
+    },
+    {
+      "attr": "rowBackground",
+      "name": "行底色",
+      "valueType": "Color",
+      "defaultValue": "#102B45"
+    },
+    {
+      "attr": "alternateBackground",
+      "name": "交替行底色",
+      "valueType": "Color",
+      "defaultValue": "#153451"
+    },
+    {
+      "attr": "ruleColor",
+      "name": "横线颜色",
+      "valueType": "Color",
+      "defaultValue": "#214669"
+    },
+    {
+      "attr": "fontSize",
+      "name": "字号",
+      "valueType": "Number",
+      "defaultValue": 12
+    },
+    {
+      "attr": "rowHeight",
+      "name": "行高",
+      "valueType": "Number",
+      "defaultValue": 25
+    },
+    {
+      "attr": "headerHeight",
+      "name": "表头行高",
+      "valueType": "Number",
+      "defaultValue": 25
+    },
+    {
+      "attr": "emptyText",
+      "name": "空表说明",
+      "valueType": "String",
+      "defaultValue": "暂无记录"
+    }
+  ],
+  "renderHTML": "__ht__function(data, gv, cache) {\n  if (!cache.htmlView) {\n    var host = cache.htmlView = document.createElement('div');\n    host.style.cssText = 'position:absolute;overflow:auto;font-family:Microsoft YaHei,sans-serif;scrollbar-width:thin';\n    var symbol = data.getImage();\n    if (typeof symbol === 'string') symbol = ht.Default.getImage(symbol);\n    var defaults = {};\n    symbol.dataBindings.forEach(function(field) { defaults[field.attr] = field.defaultValue; });\n    function value(key) {\n      var v = data.a(key);\n      return v === undefined ? defaults[key] : v;\n    }\n    function cell(row, type, text) {\n      var item = document.createElement(type);\n      item.textContent = text == null ? '' : String(text);\n      item.style.cssText = 'padding:0 6px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';\n      row.appendChild(item);\n      return item;\n    }\n    function paint() {\n      if (!host.isConnected || host.style.display === 'none') return;\n      var columns = value('columns'), rows = value('rows');\n      columns = (Array.isArray(columns) ? columns : []).filter(function(c) { return c && typeof c.key === 'string'; });\n      rows = Array.isArray(rows) ? rows : [];\n      var font = value('fontSize'), head = value('headerHeight'), line = value('rowHeight');\n      var ink = value('rowTextColor'), headInk = value('headerTextColor'), headBg = value('headerBackground');\n      var even = value('rowBackground'), odd = value('alternateBackground'), rule = value('ruleColor');\n      var empty = value('emptyText');\n      var key = JSON.stringify([columns, rows, font, head, line, ink, headInk, headBg, even, odd, rule, empty]);\n      if (key === cache.signature) return;\n      var table = document.createElement('table');\n      table.style.cssText = 'width:100%;table-layout:fixed;border-collapse:collapse';\n      table.style.fontSize = Math.max(1, Number(font) || 12) + 'px';\n      var group = table.appendChild(document.createElement('colgroup'));\n      var widths = columns.map(function(c) { var w = Number(c.width); return w > 0 && Number.isFinite(w) ? w : 1; });\n      var sum = widths.reduce(function(s, w) { return s + w; }, 0);\n      widths.forEach(function(w) { group.appendChild(document.createElement('col')).style.width = (100 * w / sum) + '%'; });\n      if (columns.length) {\n        var header = table.createTHead().insertRow();\n        header.style.height = Math.max(0, Number(head)) + 'px';\n        header.style.color = headInk;\n        header.style.backgroundColor = headBg;\n        columns.forEach(function(c) { cell(header, 'th', c.title == null ? c.key : c.title).scope = 'col'; });\n      }\n      var body = table.createTBody();\n      function newRow(index) {\n        var row = body.insertRow();\n        row.style.height = Math.max(0, Number(line)) + 'px';\n        row.style.color = ink;\n        row.style.backgroundColor = index % 2 === 0 ? even : odd;\n        row.style.borderBottom = '1px solid ' + rule;\n        return row;\n      }\n      if (columns.length) {\n        rows.forEach(function(record, index) {\n          var row = newRow(index);\n          columns.forEach(function(c) { cell(row, 'td', record == null ? null : record[c.key]); });\n        });\n      }\n      if (!rows.length && empty) cell(newRow(0), 'td', empty).colSpan = Math.max(1, columns.length);\n      host.replaceChildren(table);\n      cache.signature = key;\n    }\n    host.layoutHTML = function() { gv.layoutHTML(data, host); };\n    function release() { host.replaceChildren(); cache.signature = null; }\n    var hidden = false;\n    var observer = new MutationObserver(function() {\n      var next = host.style.display === 'none';\n      if (next === hidden) return;\n      hidden = next;\n      if (hidden) release(); else paint();\n    });\n    host.onHTMLAdded = function() {\n      hidden = host.style.display === 'none';\n      observer.observe(host, { attributes: true, attributeFilter: ['style'] });\n      paint();\n    };\n    host.onHTMLRemoved = function() { observer.disconnect(); release(); };\n    cache.paint = paint;\n  }\n  cache.paint();\n  return cache.htmlView;\n}"
+}

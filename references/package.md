@@ -1,0 +1,46 @@
+# 图纸规格与直接导入包
+
+在 Skill 目录运行示例。建议 Python 3.9 及以上。构建、打包与系统库检索只使用标准库。真实画面捕获和图片对照的额外依赖见验收方法。
+
+```console
+python scripts/panel.py build assets/example/panel.json work/staging
+python scripts/panel.py check work/staging
+```
+
+示例包含一个可改数值、一个进度条、一张 ECharts 折线图、一张数据表、两个真实切换页签和一个原创装饰 SVG。首次显示日趋势，点击周显示周表格。此配置是可运行的起点，交付时按设计稿增删组件与状态。
+
+## 规格字段
+
+| 字段 | 写法 |
+|---|---|
+| `bundle` | 业务资源命名空间，可包含相对目录。相同 bundle、页面名和 tag 生成稳定的节点 UUID。 |
+| `designScale` | 设计像素除以此值即 HT 逻辑单位。1× 稿填 1，2× 稿填 2。字体和 ECharts 的字号使用逻辑 CSS px。 |
+| `resources` | 键是包内路径，值是相对规格文件的输入路径。原稿 SVG、已获准嵌入的字体及自定义符号按需列入。 |
+| `pages[]` | `name` 生成图纸文件名；`size:[宽,高]` 为原稿像素；`origin:[x,y]` 为可选的 HT 逻辑坐标；`background` 可透明。 |
+| `nodes[]` | `kind,tag,label,rect,attrs`。rect 为原稿左上角起算的 `[x,y,宽,高]`。数组顺序是默认绘制顺序。 |
+| `dataBindings`、`styles` | 节点可选，分别透传至图纸节点 `p.dataBindings`、`s`。使用目标编辑器真实导出的点位映射和事件格式。 |
+| `tabs`、`node.tab` | 页面 `tabs:{"period":"day"}` 指定初态；按钮与所属内容都给 `tab:{"group":"period","key":"day"}`，并各有独立 tag。多个组可独立切换。 |
+
+内置 kind 包含 `heading`、`text`、`metric`、`progress`、`box`、`svg`、`tab`、`chart`、`table` 和 `symbol`。可编辑属性以对应 [图标模板](../assets/symbols/panel-kit/) 的 `dataBindings` 为准。`metric` 接收数值 `value`、单位 `unit`；`progress` 接收 `current,total`；`svg` 的 `source` 是资源路径；`symbol` 使用顶层 `image` 字段，例如通过查询得到的 `symbols/系统库/…json`。独立的业务属性继续传入 `attrs`。
+
+`build` 的模板适用于新绘制的页面。已有导入包可直接在副本中增改已有节点、保留其他数据与样式，再运行 `check`、捕获和 `pack`。若规格无法表达稿件中的组合，用 `symbol` 加上自定义文件；复杂图形也可按宿主导出的格式直接写入 staging。渲染 HTML、配置图元或写表格内容时，动态文字使用 textContent，样例数据不请求外部服务。
+
+## 路径与产物
+
+同一字段还要驱动进度条时，可让进度实例的 `currentSourceTag`、`currentSourceKey` 指向指标图元和属性。例如示例的 `capacity` 读取 `online.value`，把在线数从 128 改为 80，进度就从 80% 变为 50%。分母也可配置 `totalSourceTag`、`totalSourceKey`；无来源时使用本节点的 `current` 和 `total`。
+
+```text
+displays/<业务目录>/<页面>.json 及同名 .png
+symbols/<业务目录>/…/*.json 及同名 .png
+assets/<业务目录>/…             原创或可分发的私有素材
+```
+
+缩略图是资源库预览。图纸本身由数据模型构成。内置库由部署环境提供，一个资源可以在多张图纸复用，合包时相同路径应有相同内容。
+
+```console
+python scripts/panel.py check work/staging --system-library "<当前环境的系统库目录>"
+python scripts/panel.py pack work/staging outputs/面板.zip --require-previews
+python scripts/panel.py check outputs/面板.zip --require-previews
+```
+
+脚本检查相对资源路径、重复条目、JSON、节点 ID 和 tag、显式资源引用，以及打包前后文件的一致性。条件计算的 JavaScript 路径仍需在实际宿主验证。引用既有项目私有资源时，把它们放入包中以便跨项目使用；若交付专供当前项目，可用 `--project-root` 指向目标项目资源根目录做检查。通过 `--system-library` 指定本机任意位置的系统库，编译出的 JSON 只保留 HT 的逻辑路径。
