@@ -4,24 +4,24 @@
 
 ## 本地运行与缩略图
 
-在已授权的本机环境使用 Python 3.9+、Pillow、NumPy、Playwright 1.48+ 和 Chromium。已有 Chrome 可用 `--chrome` 指定可执行文件。传入浏览器能够正常加载项目 HT、插件和 ECharts 的 HTML，工具只取其 `<head>`。脚本、字体和静态资源按项目 web 根目录解析。需要原工程专用鉴权时使用该工程已有、允许在本机回环域名运行的初始化方式。
+在已授权的本机环境使用 Python 3.9+、Pillow、NumPy、Playwright 1.48+ 和 Chromium。已有 Chrome 可用 `--chrome` 指定可执行文件。以下命令在独立任务目录中运行，将 `<SKILL_DIR>` 替换为包含 `SKILL.md` 的绝对路径。传入浏览器能够正常加载项目 HT、插件和 ECharts 的 HTML，工具只取其 `<head>`。脚本、字体和静态资源按项目 web 根目录解析。需要原工程专用鉴权时使用该工程已有、允许在本机回环域名运行的初始化方式。
 
 ```text
-python scripts/capture_panel.py STAGING --public-root PROJECT_PUBLIC --head LOCAL_RUNTIME.html --shots SHOTS --scale 2
+python "<SKILL_DIR>/scripts/capture_panel.py" work/staging --public-root "<PROJECT_PUBLIC>" --head "<LOCAL_RUNTIME.html>" --shots work/shots --scale 2
 ```
 
-`STAGING` 是整理中的导入目录，包含 `displays`、`symbols`、`assets`。`--storage-root STORAGE` 可解析 `symbols/系统库/...` 对应的 `STORAGE/系统库/symbols/...`。授权头文件和运行时留在原位置。工具仅在回环地址临时提供资源，浏览器放行本次本地服务的 HTTP 请求。运行时需要外部宿主初始化时，可在用户已授权的应用中直接截取相同画布，然后运行图像比对。
+`work/staging` 是整理中的导入目录，包含 `displays`、`symbols`、`assets`。`--storage-root STORAGE` 可解析 `symbols/系统库/...` 对应的 `STORAGE/系统库/symbols/...`。授权头文件和运行时留在原位置。工具仅在回环地址临时提供资源，浏览器放行本次本地服务的 HTTP 请求。运行时需要外部宿主初始化时，可在用户已授权的应用中直接截取相同画布，然后运行图像比对。
 
 只有一张设计稿时，从当前项目已能预览图纸的入口查找本机静态资源根目录和脚本加载顺序。若入口由应用打包生成，可以在工作目录新建一个临时 HTML，从该入口复用获授权的初始化、HT 核心和矢量插件，并让需要折线图的页面加载 ECharts。把这个文件传给 `--head`。先用实际运行页确认 `ht.graph.GraphView` 存在，并核对图表使用的 ECharts 入口。应用依赖页面挂载后才完成初始化时，直接在应用的预览页测量和截图。
 
-每张图纸按 `contentRect` 定位，像素尺寸等于逻辑宽高乘 `--scale`。`SHOTS/displays/.../*.png` 保存原分辨率，`SHOTS/capture.json` 记录运行时与图标代表实例。`STAGING` 中每个图纸和自定义 symbol 旁生成同名 PNG，默认最长边 256 像素，可用 `--thumb-size` 调整。图纸采用实例属性，图标优先取可见实例，单独绘制时去除场景背景。未被引用的图标用声明的默认值。合法空状态在报告中标记 `transparent`。交付前查看透明资源是否确为预期。缩略图不能替代原分辨率比对。
+每张图纸按 `contentRect` 定位，像素尺寸等于逻辑宽高乘 `--scale`。`work/shots/displays/.../*.png` 保存原分辨率，`work/shots/capture.json` 记录运行时与图标代表实例。`work/staging` 中每个图纸和自定义 symbol 旁生成同名 PNG，默认最长边 256 像素，可用 `--thumb-size` 调整。图纸采用实例属性，图标优先取可见实例，单独绘制时去除场景背景。未被引用的图标用声明的默认值。合法空状态在报告中标记 `transparent`。交付前查看透明资源是否确为预期。缩略图不能替代原分辨率比对。
 
 ## 像素与位置
 
 先统一画布区域、状态、示例数据、字体加载和颜色空间，例如两侧都导出 sRGB。HT 浮点逻辑坐标以 `contentRect` 左上为原点换算。内置示例规格为 960 × 600 像素、2 倍导出，对应图纸为 480 × 300 逻辑单位。浏览器设备像素比、GraphView 缩放及导出倍率共同决定最终尺寸。不要把它们重复乘入。
 
 ```text
-python scripts/compare_render.py design.png SHOTS/displays/设施面板示例/概览.png --out DIFF --logical-size 480 300 --scale 2 --regions regions.json
+python "<SKILL_DIR>/scripts/compare_render.py" design.png "work/shots/displays/设施面板示例/概览.png" --out work/diff --logical-size 480 300 --scale 2 --regions regions.json
 ```
 
 `regions.json` 可省略。示例 `{"标题":[20,10,235,34],"趋势图":[16,135,448,151]}` 使用逻辑 `[x,y,宽,高]`。工具保留实际位置与比例。任意尺寸不匹配或区域越界都会返回 `invalid-input`，请检查画布来源、缩放、截图裁边及原点。比较切页时先等待 HT 的自动适配、字体和图表完成，再将相机复位到同一 `contentRect`。HTML 视频、动态图表和有时间变化的控件可以在固定数据与同一时刻截图。
@@ -41,7 +41,7 @@ python scripts/compare_render.py design.png SHOTS/displays/设施面板示例/�
 `probe_bindings.js` 可装入已有测试页。调用 `createPanelProbe(实际GraphView, adapters)`，项目中取得 GraphView 的方式由宿主决定。`capture_panel.py` 的临时页面可用 `panelPreview.view`。以下为 Playwright Python 摘录，`page` 已打开相应场景。
 
 ```python
-page.add_script_tag(path='scripts/probe_bindings.js')
+page.add_script_tag(path='<SKILL_DIR>/scripts/probe_bindings.js')
 page.evaluate('window.probe = createPanelProbe(panelPreview.view)')
 point = page.evaluate("probe.point('online')")
 page.mouse.click(**point)

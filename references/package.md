@@ -1,13 +1,13 @@
 # 图纸规格与直接导入包
 
-在 Skill 目录运行示例。建议 Python 3.9 及以上。构建、打包与系统库检索只使用标准库。真实画面捕获和图片对照的额外依赖见验收方法。
+在独立任务目录中打开终端，把命令里的 `<SKILL_DIR>` 替换为包含 `SKILL.md` 的实际绝对路径，并保留引号。脚本从技能包读取模板，生成的工作副本写入本次任务的 `work/staging`，成品写入 `outputs/`。使用 Python 3.9 及以上即可完成构建、打包与系统库检索。截图和图像比对的依赖见[验收方法](verification.md)。
 
 ```console
-python scripts/panel.py build assets/example/panel.json work/staging
-python scripts/panel.py check work/staging
+python "<SKILL_DIR>/scripts/panel.py" build "<SKILL_DIR>/assets/example/panel.json" work/staging
+python "<SKILL_DIR>/scripts/panel.py" check work/staging
 ```
 
-示例包含一个可改数值、一个进度条、一张 ECharts 折线图、一张数据表、两个真实切换页签和一个原创装饰 SVG。首次显示日趋势，点击周显示周表格。此配置是可运行的起点，交付时按设计稿增删组件与状态。
+示例包含一个可改数值、一个进度条、一张 ECharts 折线图、一张数据表、两个真实切换页签和一个原创装饰 SVG。首次显示日趋势，点击周显示周表格。要修改示例，可将 `assets/example/` 复制到任务目录，编辑其中的 `panel.json` 并将其路径传给 `build`。规格里的 `status.svg` 始终相对于 `panel.json` 解析。
 
 ## 规格字段
 
@@ -35,12 +35,12 @@ symbols/<业务目录>/…/*.json 及同名 .png
 assets/<业务目录>/…             原创或可分发的私有素材
 ```
 
-缩略图是资源库预览。图纸本身由数据模型构成。内置库由部署环境提供，一个资源可以在多张图纸复用，合包时相同路径应有相同内容。
+缩略图是资源库预览。图纸本身由数据模型构成。内置库由部署环境提供，一个资源可以在多张图纸复用，合包时相同路径应有相同内容。按[验收方法](verification.md)在任务的 staging 中生成缩略图后，运行下面的命令。
 
 ```console
-python scripts/panel.py check work/staging --system-library "<当前环境的系统库目录>"
-python scripts/panel.py pack work/staging outputs/面板.zip --require-previews
-python scripts/panel.py check outputs/面板.zip --require-previews
+python "<SKILL_DIR>/scripts/panel.py" check work/staging --system-library "<当前环境的系统库目录>"
+python "<SKILL_DIR>/scripts/panel.py" pack work/staging outputs/面板.zip --require-previews
+python "<SKILL_DIR>/scripts/panel.py" check outputs/面板.zip --require-previews
 ```
 
 脚本检查相对资源路径、重复条目、JSON、节点 ID 和 tag、显式资源引用，以及打包前后文件的一致性。条件计算的 JavaScript 路径仍需在实际宿主验证。引用既有项目私有资源时，把它们放入包中以便跨项目使用；若交付专供当前项目，可用 `--project-root` 指向目标项目资源根目录做检查。通过 `--system-library` 指定本机任意位置的系统库，编译出的 JSON 只保留 HT 的逻辑路径。

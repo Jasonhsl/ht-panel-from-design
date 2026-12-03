@@ -1,45 +1,49 @@
 # 从设计稿生成可绑定的 HT 面板
 
-`ht-panel-from-design` 把设计稿和可选的 SVG 素材做成 HT for Web / IOCVisual 可导入的图纸 ZIP。标题、指标、进度条可以绑定数据，页签按 tag 切换内容，每张折线图使用一个 ECharts 实例。
+`ht-panel-from-design` 是一份使用 [Agent Skills 格式](https://agentskills.io/specification) 的技能，可供 WorkBuddy、Codex、Claude Code 等 AI 助手使用。给助手一张高保真设计稿和可选的 SVG，它会生成可导入 HT for Web / IOCVisual 的图纸 ZIP。标题使用 CSS，数值和表格可绑定，页签按 tag 切换，每张趋势图由一个 ECharts 节点绘制。
 
-v1.0.0 提供两个独立下载。可直接导入的面板示例用于在 IOCVisual 里体验效果。离线安装时下载 Skill ZIP，把解压得到的 `ht-panel-from-design` 目录放进 Codex 的 `skills` 目录。[下载 v1.0.0 发布附件](https://github.com/Jasonhsl/ht-panel-from-design/releases/tag/v1.0.0)
+[下载通用 Skill 安装包](https://github.com/Jasonhsl/ht-panel-from-design/releases/latest/download/ht-panel-from-design.zip) · [下载 IOCVisual 示例面板](https://github.com/Jasonhsl/ht-panel-from-design/releases/latest/download/iocvisual-panel-example.zip)
 
-## 在 Windows 安装或更新
+## 在 WorkBuddy 使用
 
-先在 PowerShell 运行下面这段，确定安装目录。默认位置是 `%USERPROFILE%\.codex\skills`。如果当前 Codex 使用自定义的 `CODEX_HOME`，脚本会读取同名环境变量，若终端没有继承该设置，可先执行 `$env:CODEX_HOME = 'D:\CodexHome'`，将示例路径替换为你实际使用的目录。
+1. 下载上方的 **通用 Skill 安装包** `ht-panel-from-design.zip`。
+2. 在 WorkBuddy 打开「技能」，选择「添加技能 → 上传技能」，选中下载的 ZIP。在「已安装」中确认 `ht-panel-from-design` 已启用。[WorkBuddy 官方操作说明](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
+3. 新建任务，附上设计稿并描述要绑定的数据。可以直接复制这句，也可以用包内的[冷站练习原稿](assets/example/冷站运行@2x.png)试跑。
+
+> 请使用 ht-panel-from-design，根据附件生成可直接导入 IOCVisual 的面板 ZIP。设备负载百分比和进度条绑定同一个字段，改值后两处同步更新。请附预览和原稿对比结果。
+
+## 通过 Git 安装和更新
+
+将整个仓库克隆成名为 `ht-panel-from-design` 的目录，保证 `SKILL.md` 就在该目录的第一层。选择自己使用的助手。
+
+| 工具 | 安装位置或方式 |
+| --- | --- |
+| WorkBuddy | 项目开发使用 `.codebuddy/skills/ht-panel-from-design/`。桌面版也可通过上文的上传入口安装。[WorkBuddy 项目配置](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Project) |
+| Codex | 用户目录 `~/.codex/skills/ht-panel-from-design/`。设置了 `CODEX_HOME` 时用该目录下的 `skills/ht-panel-from-design/`。 |
+| Claude Code | 个人技能放 `~/.claude/skills/ht-panel-from-design/`，项目共享技能放 `.claude/skills/ht-panel-from-design/`。[Claude Code 官方说明](https://code.claude.com/docs/en/skills) |
+| 其他助手 | 支持 Agent Skills 的工具使用其技能目录或导入入口。能读取项目文件、运行 Python 的助手也可打开克隆目录，让它先读根目录的 `SKILL.md`，再处理附件。 |
+
+在 WorkBuddy 项目根目录执行第一行安装。以后在同一位置执行第二行更新：
+
+```sh
+git clone https://github.com/Jasonhsl/ht-panel-from-design.git .codebuddy/skills/ht-panel-from-design
+git -C .codebuddy/skills/ht-panel-from-design pull --ff-only
+```
+
+在 Windows PowerShell 为 Codex 安装：
 
 ```powershell
 $codexRoot = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
-$skillsDir = Join-Path $codexRoot 'skills'
-$skillDir = Join-Path $skillsDir 'ht-panel-from-design'
+git clone https://github.com/Jasonhsl/ht-panel-from-design.git (Join-Path $codexRoot 'skills/ht-panel-from-design')
 ```
 
-首次安装需要 Git。把仓库直接克隆到技能目录。
-
-```powershell
-New-Item -ItemType Directory -Force -Path $skillsDir | Out-Null
-git clone https://github.com/Jasonhsl/ht-panel-from-design.git $skillDir
-```
-
-已有克隆时，先运行上面的目录设置，再拉取更新。
-
-```powershell
-git -C $skillDir pull --ff-only
-```
-
-## 在 Codex 中使用
-
-新开一个对话，附上设计稿和已有素材。也可以用[冷站练习原稿](assets/example/冷站运行@2x.png)试用。
-
-> 使用 $ht-panel-from-design 按附件生成可直接导入的 HT 面板 ZIP。设备负载百分比和进度条绑定同一个字段，改值后两处同步更新。
+Git 安装后，在克隆目录执行 `git pull --ff-only` 即可更新。通过界面上传安装的同事可从上方固定下载链接获取新版，再在宿主中导入。Codex 界面元数据位于 `agents/openai.yaml`，所有助手共用根目录的 [SKILL.md](SKILL.md) 和相同的模板与脚本。
 
 ## 运行条件
 
-- **构建和打包**使用 Python 3.9 或更高版本。可参照[示例规格](assets/example/panel.json)填写画布、节点和初始数据，再把生成的图纸 ZIP 导入 IOCVisual。
-- **系统图标**通过仓库内置索引按名称、字段或路径查询。图纸引用 `symbols/系统库/...` 等逻辑路径，实际资源由目标项目的系统库加载。[系统图标检索](references/system-icons.md)
-- **预览与绑定**需要可运行的 HT 项目。折线图还需宿主提供 ECharts。图标的 `dataBindings` 声明字段，节点的 `a` 保存实例值。对接业务接口时提供对应字段名和数据样例。自动截图与原稿对比另需 Chromium、Playwright、Pillow 和 NumPy。[预览与验收](references/verification.md) · [图表与表格绑定](references/dynamic-icons.md)
-
-完整工作流程见 [SKILL.md](SKILL.md)。
+- **生成 ZIP** 需要助手能读取设计稿、写入任务目录并运行 Python 3.9 或以上版本。构建与打包只用 Python 标准库。也可以从[面板规格示例](assets/example/panel.json)开始。[构建和打包](references/package.md)
+- **复用系统图标**时，按名称或绑定字段查询随包索引。图纸引用 `symbols/系统库/...` 等逻辑路径，实际图标由目标项目加载。[系统图标检索](references/system-icons.md)
+- **核对还原效果**需要项目已授权的 HT 运行时、设计字体和所用图表的 ECharts 环境。自动截图和原稿比对还使用 Chromium、Playwright、Pillow 和 NumPy。[预览与验收](references/verification.md) · [图表与表格绑定](references/dynamic-icons.md)
 
 ## 许可
 

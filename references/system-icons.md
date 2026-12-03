@@ -1,13 +1,13 @@
 # 查询 HT 系统图标
 
-从 Skill 根目录运行以下命令，使用 Python 3.9 或以上版本。脚本通过自身位置找到内置目录，工作目录也可以换成其他位置。
+使用 Python 3.9 或以上版本。在本次任务目录中运行以下命令，把 `<SKILL_DIR>` 换成含 `SKILL.md` 的绝对路径，并保留引号。查询脚本通过自身位置读取内置索引。
 
 ```sh
-python scripts/system_icons.py search 折线图 --kind symbol --usable
-python scripts/system_icons.py search 进度条 pb.value --kind symbol --usable
-python scripts/system_icons.py search 阀门 --usable --limit 20 --offset 0 --json
-python scripts/system_icons.py show "symbols/系统库/progressBar/hProgressBar.json"
-python scripts/system_icons.py stats
+python "<SKILL_DIR>/scripts/system_icons.py" search 折线图 --kind symbol --usable
+python "<SKILL_DIR>/scripts/system_icons.py" search 进度条 pb.value --kind symbol --usable
+python "<SKILL_DIR>/scripts/system_icons.py" search 阀门 --usable --limit 20 --offset 0 --json
+python "<SKILL_DIR>/scripts/system_icons.py" show "symbols/系统库/progressBar/hProgressBar.json"
+python "<SKILL_DIR>/scripts/system_icons.py" stats
 ```
 
 搜索匹配完整 URI、字段键、中文显示名和字段类型。多个关键词取交集，英文忽略大小写，支持折线图、柱状图、报警、风机、阀门等常见中文词。需要更多结果时，从 JSON 返回的 `nextOffset` 继续查询。同一索引以 URI 固定排序。同名但不同目录的图标各占一条。
@@ -42,12 +42,12 @@ progress.a('pb.value', 0.65);
 
 原库中有 26 个扩展名为 SVG 的文件实际包含 PNG 数据，另有 1 个 SVG 带重复的 XML 声明。以 SVG MIME 在 Chromium 中读取时，这 27 个文件均未能解码。完整查询保留其原始 URI、`issue` 和可用的同名 JSON 替代项，只有 `45 angle 8.SVG` 没有同名定义。`symbols/系统库/chart/verticalBar.json` 引用的唯一组件在本版系统库中缺失。用 `--usable` 可筛选 2,540 个可用于节点且未发现上述异常的资源。这个数字描述快照，目标环境以本地版本为准。
 
-将下例中的本地路径换成同事机器上直接含 `symbols` 和 `assets` 的系统库目录。第一条命令实时扫描本机版本。第二条将新索引写到指定文件，第三条复用该索引。若要更新技能的内置目录，执行 `rebuild` 时省略 `--output`。输出为 UTF-8，无需额外的 Python 包。
+将 `<SYSTEM_LIBRARY>` 换成直接包含 `symbols` 和 `assets` 的系统库目录。第一条命令实时扫描本机版本。第二条在任务的 `work/` 下生成 UTF-8 索引，第三条读取该索引。维护者若要更新技能包内置的 `references/system-icons.json`，可在可写的技能源码副本上执行 `rebuild` 并省略 `--output`。
 
 ```sh
-python scripts/system_icons.py search 水泵 --usable --root "/path/to/系统库"
-python scripts/system_icons.py rebuild --root "/path/to/系统库" --output "team-system-icons.json"
-python scripts/system_icons.py show "symbols/系统库/basic/alarm.json" --index "team-system-icons.json"
+python "<SKILL_DIR>/scripts/system_icons.py" search 水泵 --usable --root "<SYSTEM_LIBRARY>"
+python "<SKILL_DIR>/scripts/system_icons.py" rebuild --root "<SYSTEM_LIBRARY>" --output "work/team-system-icons.json"
+python "<SKILL_DIR>/scripts/system_icons.py" show "symbols/系统库/basic/alarm.json" --index "work/team-system-icons.json"
 ```
 
 脚本逐项读取标准 HT 资源根目录内的 JSON 定义，在 symbols 与 assets 中识别独立图像文件。索引保存实际存在的逻辑 URI、声明尺寸、字段摘要与组件引用，不包含绘制数据、函数体或绑定默认值。[机器可读清单](system-icons.json)
