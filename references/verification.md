@@ -18,10 +18,12 @@ python "<SKILL_DIR>/scripts/capture_panel.py" work/staging --public-root "<PROJE
 
 ## 像素与位置
 
+在接收原稿时为每张图记录文件名、用途或状态、原始像素尺寸和文件 SHA-256。每个状态对应独立捕获的 HT 画面。正式比对时把先前记录的摘要传给 `--reference-sha256`。可以用 PowerShell 的 `(Get-FileHash -Algorithm SHA256 design.png).Hash` 或 macOS/Linux 的 `shasum -a 256 design.png` 取得摘要。先确认所选原稿与页面、左右栏及页签一致，同尺寸的两张设计也可能表示不同状态。
+
 先统一画布区域、状态、示例数据、字体加载和颜色空间，例如两侧都导出 sRGB。HT 浮点逻辑坐标以 `contentRect` 左上为原点换算。内置示例规格为 960 × 600 像素、2 倍导出，对应图纸为 480 × 300 逻辑单位。浏览器设备像素比、GraphView 缩放及导出倍率共同决定最终尺寸。不要把它们重复乘入。
 
 ```text
-python "<SKILL_DIR>/scripts/compare_render.py" design.png "work/shots/displays/设施面板示例/概览.png" --out work/diff --logical-size 480 300 --scale 2 --regions regions.json
+python "<SKILL_DIR>/scripts/compare_render.py" design.png "work/shots/displays/设施面板示例/概览.png" --out work/diff --logical-size 480 300 --scale 2 --regions regions.json --reference-sha256 "<原稿登记的64位摘要>"
 ```
 
 `regions.json` 可省略。示例 `{"标题":[20,10,235,34],"趋势图":[16,135,448,151]}` 使用逻辑 `[x,y,宽,高]`。工具保留实际位置与比例。任意尺寸不匹配或区域越界都会返回 `invalid-input`，请检查画布来源、缩放、截图裁边及原点。比较切页时先等待 HT 的自动适配、字体和图表完成，再将相机复位到同一 `contentRect`。HTML 视频、动态图表和有时间变化的控件可以在固定数据与同一时刻截图。
@@ -32,9 +34,17 @@ python "<SKILL_DIR>/scripts/compare_render.py" design.png "work/shots/displays/�
 - `review-differences` 或 `insufficient-content` 的退出码为 1。查看差异边界、区域可见像素、平均最大通道误差、超差像素占比和高差异分块。`--tolerance` 默认 8，作用于超差计数，任何可见差异仍进入复核。
 - `invalid-input` 的退出码为 2。报告中的尺寸、图像来源和 alpha 信息可用于定位输入问题。
 
+报告的 `reference.sha256` 和 `actual.sha256` 来自本次解码的两个文件。`inputEvidence` 记录原稿摘要核对结果和两个输入的关系。指定原稿摘要后，摘要不匹配或两个路径指向同一文件都会返回 `invalid-input`。省略摘要时可以拿同一个文件做工具自测，报告会标出 `same-file`。两个路径的字节完全一致时，报告标出 `identical-bytes`，需用实际捕获记录确认来源。文件摘要能核对身份，原稿选择和捕获过程需要另外留证。
+
+按原稿分别圈出标题、业务数值、单位、状态标识、图表和按钮等需要验收的位置，在 `regions.json` 中给它们命名。比如在 1920 × 1080 页面中把 49 × 16 像素的告警标签向右移 20、向下移 8，整图超差可以仅占 0.053%，标签附近的 85 × 40 像素区域却有 32.471% 超差。逐项查看区域统计及差异图。`regionCoverage` 按所有矩形的并集统计覆盖范围，重叠区域只计一次。`outsideChangedAboveTolerancePx` 和 `outsideAboveToleranceBoundsPxXYXY` 能定位遗漏在区域之外的异常。`outsideChangedAnyPx` 同时统计低于或等于容差的非零差异。
+
+`changedAnyPx` 与 `anyDifferenceBoundsPxXYXY` 给出任意可见差异的数量与整图边界。原有的 `changedAboveTolerancePx` 和 `differenceBoundsPxXYXY` 仍以严格大于容差为界。例如整幅图的一个颜色通道增加 8，在默认容差 8 下每个像素都发生变化，超差计数仍为 0。通过这些数字区分整体偏色和局部错位，再回到对应控件核对字号、位置或填色。
+
 对照差异区域检查轮廓、字号、字重、单位对齐、图表刻度、标题光效和图标边界。若一侧已有不透明背景，先取得一致的底色条件，再说明透明边缘是否有独立证据。画布之外的真实场景背景或图纸缺失区域不能通过缩放或遮罩补证。
 
 ## 真实鼠标与绑定
+
+在目标设备记录浏览器、HT 和 ECharts 的版本。文字发生偏差时，检查实际使用的字形，可用 Chromium 的 Rendered Fonts 或 `CSS.getPlatformFontsForNode`。即使 `document.fonts.ready` 已完成，缺少首选字体时浏览器也能以系统字体绘制。图表预览成功生成 PNG 后，还要用真实 ECharts 实例核对坐标轴、系列和可见图形。缺少 ECharts 的宿主也能生成带加载提示的截图。
 
 在测试预览启用正常的 HT 交互。让浏览器按真实坐标点击。直接调用节点的回调、强制设置页签变量或手工绘制一张图，均无法检测遮挡。使用 `renderHTML` 加空 `comps` 的可点节点时，检查 `pixelPerfect:false` 和实际命中区域。检查隐藏装饰、标题大片透明边缘以及 `pointer-events` 是否挡住相邻节点。
 

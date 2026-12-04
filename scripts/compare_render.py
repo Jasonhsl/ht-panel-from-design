@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -11,10 +12,12 @@ from PIL import Image
 
 
 def load_image(path):
-    with Image.open(path) as im:
+    raw = path.read_bytes()
+    with Image.open(BytesIO(raw)) as im:
         profile = im.info.get('icc_profile', b'')
         info = {'file': path.name, 'sizePx': list(im.size), 'alphaChannel': im.mode in ('RGBA', 'LA') or 'transparency' in im.info,
-                'profileSha256': hashlib.sha256(profile).hexdigest() if profile else None}
+                'profileSha256': hashlib.sha256(profile).hexdigest() if profile else None,
+                'sha256': hashlib.sha256(raw).hexdigest()}
         return np.array(im.convert('RGBA')), info
 
 
@@ -30,7 +33,7 @@ def pixel_metrics(delta, active, alpha_diff, tolerance):
     count = int(active.sum())
     different = delta > tolerance
     changed = int(different.sum())
-    return {'visibleUnionPx': count, 'changedAboveTolerancePx': changed,
+    return {'visibleUnionPx': count, 'changedAnyPx': int(np.count_nonzero(delta)), 'changedAboveTolerancePx': changed,
             'changedPercentVisible': round(100 * changed / count, 3) if count else None,
             'meanMaxChannelErrorVisible': round(float(delta[active].mean()), 3) if count else None,
             'maxChannelError': int(delta.max()), 'maxAlphaError': int(alpha_diff.max())}
@@ -52,6 +55,14 @@ def region_metrics(box, delta, active, alpha_diff, tolerance):
     return {'boxPxXYXY': box, **pixel_metrics(delta[section], active[section], alpha_diff[section], tolerance)}
 
 
+def difference_bounds(mask):
+    x = np.flatnonzero(mask.any(axis=0))
+    if not x.size:
+        return None
+    y = np.flatnonzero(mask.any(axis=1))
+    return [int(x[0]), int(y[0]), int(x[-1]) + 1, int(y[-1]) + 1]
+
+
 def write_diff(path, delta, white, black):
     # On a dim neutral composite, error magnitude changes from red through yellow.
     backdrop = (white + black) // 2
@@ -68,6 +79,23 @@ def write_diff(path, delta, white, black):
 def compare(args, report):
     ref, report['reference'] = load_image(args.reference)
     shot, report['actual'] = load_image(args.actual)
+    same_file = args.reference.samefile(args.actual)
+    same_bytes = report['reference']['sha256'] == report['actual']['sha256']
+    expected = args.reference_sha256.lower() if args.reference_sha256 is not None else None
+    pinned = expected == report['reference']['sha256'] if expected is not None else None
+    report['inputEvidence'] = {'sameFile': same_file, 'identicalFileBytes': same_bytes,
+                               'expectedReferenceSha256': expected, 'referenceHashMatches': pinned,
+                               'pairing': 'same-file' if same_file else 'identical-bytes' if same_bytes else 'distinct-bytes'}
+    if expected is not None and (len(expected) != 64 or any(ch not in '0123456789abcdef' for ch in expected)):
+        raise ValueError('--reference-sha256 must contain exactly 64 hexadecimal digits.')
+    if pinned is False:
+        raise ValueError('The reference file does not match the supplied design SHA-256.')
+    if same_file:
+        report['notes'].append('Self-comparison measures pixel equality only. Use a separately captured HT image for design review.')
+        if expected is not None:
+            raise ValueError('Design review requires a separate capture. Both inputs refer to the same file.')
+    elif same_bytes:
+        report['notes'].append('Both files contain identical bytes. Confirm the actual image was captured independently of the design.')
     if ref.shape != shot.shape:
         raise ValueError(f"Canvas size mismatch: reference {report['reference']['sizePx']}, actual {report['actual']['sizePx']}.")
     height, width = ref.shape[:2]
@@ -105,8 +133,21 @@ def compare(args, report):
             if entry['changedAboveTolerancePx']:
                 tiles.append(entry)
     report['largestChangedTiles'] = sorted(tiles, key=lambda t: (t['changedAboveTolerancePx'], t['meanMaxChannelErrorVisible']), reverse=True)[:12]
-    yy, xx = np.nonzero(delta > args.tolerance)
-    report['differenceBoundsPxXYXY'] = [int(xx.min()), int(yy.min()), int(xx.max()) + 1, int(yy.max()) + 1] if len(xx) else None
+    changed_any = delta > 0
+    above_tolerance = delta > args.tolerance
+    report['differenceBoundsPxXYXY'] = difference_bounds(above_tolerance)
+    report['anyDifferenceBoundsPxXYXY'] = difference_bounds(changed_any)
+    if args.regions is not None:
+        covered = np.zeros(active.shape, dtype=bool)
+        for x1, y1, x2, y2 in boxes.values():
+            covered[y1:y2, x1:x2] = True
+        outside = ~covered
+        outside_tolerance = outside & above_tolerance
+        report['regionCoverage'] = {'regionCount': len(boxes), 'coveredVisiblePx': int(np.count_nonzero(covered & active)),
+                                    'outsideVisiblePx': int(np.count_nonzero(outside & active)),
+                                    'outsideChangedAnyPx': int(np.count_nonzero(outside & changed_any)),
+                                    'outsideChangedAboveTolerancePx': int(np.count_nonzero(outside_tolerance)),
+                                    'outsideAboveToleranceBoundsPxXYXY': difference_bounds(outside_tolerance)}
     report['differenceImage'] = 'difference.png'
     write_diff(args.out / report['differenceImage'], delta, ref_white, ref_black)
     if report['reference']['uniform'] or report['actual']['uniform']:
@@ -126,6 +167,7 @@ def main():
     parser.add_argument('--scale', type=float, default=1, help='Capture pixels per logical design unit')
     parser.add_argument('--logical-size', type=float, nargs=2, metavar=('WIDTH', 'HEIGHT'))
     parser.add_argument('--regions', type=Path, help='JSON object of named regions in logical [x,y,width,height] units')
+    parser.add_argument('--reference-sha256', help='Pin the original design file by SHA-256 and reject a capture of that same file')
     parser.add_argument('--tile-size', type=float, default=64, help='Tile side in logical design units')
     parser.add_argument('--tolerance', type=int, default=8, help='Count pixels above this 0–255 threshold; exact matching always uses zero')
     args = parser.parse_args()

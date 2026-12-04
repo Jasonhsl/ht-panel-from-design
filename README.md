@@ -41,6 +41,7 @@ Git 安装后，在克隆目录执行 `git pull --ff-only` 即可更新。通过
 
 ## 运行条件
 
+- **还原设计稿**时，请上传原始导出的 PNG 和可用的原 SVG 素材，保留透明画布。先用原稿锁定尺寸、倍率和 SHA-256，再将真实 HT 截图按整图及业务区域与它对照。助手会给出仍可见的差异。若只有聊天截图，可以按该图制作，并说明缺少的原始画布或透明信息。[还原与节点映射](references/design-to-nodes.md)
 - **生成 ZIP** 需要助手能读取设计稿、写入任务目录并运行 Python 3.9 或以上版本。构建与打包只用 Python 标准库。也可以从[面板规格示例](assets/example/panel.json)开始。[构建和打包](references/package.md)
 - **复用系统图标**时，按名称或绑定字段查询随包索引。图纸引用 `symbols/系统库/...` 等逻辑路径，实际图标由目标项目加载。[系统图标检索](references/system-icons.md)
 - **核对还原效果**需要项目已授权的 HT 运行时、设计字体和所用图表的 ECharts 环境。自动截图和原稿比对还使用 Chromium、Playwright、Pillow 和 NumPy。[预览与验收](references/verification.md) · [图表与表格绑定](references/dynamic-icons.md)
