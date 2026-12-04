@@ -21,7 +21,14 @@ python "<SKILL_DIR>/scripts/panel.py" check work/staging
 | `dataBindings`、`styles` | 节点可选，分别透传至图纸节点 `p.dataBindings`、`s`。使用目标编辑器真实导出的点位映射和事件格式。 |
 | `tabs`、`node.tab` | 页面 `tabs:{"period":"day"}` 指定初态；按钮与所属内容都给 `tab:{"group":"period","key":"day"}`，并各有独立 tag。多个组可独立切换。 |
 
-内置 kind 包含 `heading`、`text`、`metric`、`progress`、`box`、`svg`、`tab`、`chart`、`table` 和 `symbol`。可编辑属性以对应 [图标模板](../assets/symbols/panel-kit/) 的 `dataBindings` 为准。`metric` 接收数值 `value`、单位 `unit`；`progress` 接收 `current,total`；`svg` 的 `source` 是资源路径；`symbol` 使用顶层 `image` 字段，例如通过查询得到的 `symbols/系统库/…json`。独立的业务属性继续传入 `attrs`。
+| 用途 | 规格 |
+| --- | --- |
+| 直接放置 SVG 或已有符号 | `kind: "symbol"`，顶层 `image: "assets/demo/plate.svg"` 或系统库 URI |
+| 原生文字 | `kind: "native-text"`，在 `styles` 写 `text`、`text.font` 等样式，生成 `ht.Text` |
+| 原生形状 | `kind: "native-shape"`，在 `styles` 写 `shape`、`shape.background` 等样式 |
+| 定制组件 | `heading`、`metric`、`progress`、`tab`、`chart`、`table` 等。可编辑字段以 [图标模板](../assets/symbols/panel-kit/) 的 `dataBindings` 为准。业务默认值写入 `attrs`。 |
+
+已有规格中的 `text`、`svg`、`box` 继续加载各自的渲染模板。新图纸里普通文字、固定图像和简单底板使用上表前三种写法。[原生图元与数据绑定](native-elements.md)
 
 `build` 的模板适用于新绘制的页面。已有导入包可直接在副本中增改已有节点、保留其他数据与样式，再运行 `check`、捕获和 `pack`。若规格无法表达稿件中的组合，用 `symbol` 加上自定义文件；复杂图形也可按宿主导出的格式直接写入 staging。渲染 HTML、配置图元或写表格内容时，动态文字使用 textContent，样例数据不请求外部服务。
 

@@ -13,6 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 SKILL = Path(__file__).resolve().parents[1]
 SYMBOLS = dict(text='text', heading='heading', metric='metric', box='surface', svg='artwork', progress='progress',
                chart='trend', table='data-table', tab='tab')
+NATIVE_NODES = {'native-text': 'ht.Text', 'native-shape': 'ht.Node'}
 ROOTS = {'assets', 'symbols', 'displays', 'components', 'models', 'scenes', 'materials'}
 TAB_SWITCH = """__ht__function(event,data,view){
     var group=data.a('_panelTabGroup'), key=data.a('_panelTabKey');
@@ -67,14 +68,19 @@ def make_display(page,bundle,scale,put_template):
         check(len(rect)==4 and all(number(v) for v in rect) and min(rect[2:])>0,f'{tag} 的 rect 无效')
         x,y,w,h=[v/scale for v in rect]
         attrs=dict(item.get('attrs',{}))
-        if kind=='symbol':
-            image=resource_path(item['image'])
-        else:
+        props={'displayName':item.get('label',tag),'tag':tag,'position':{'x':ox+x+w/2,'y':oy+y+h/2},'width':w,'height':h}
+        node_class = NATIVE_NODES.get(kind, 'ht.Node')
+        if kind == 'symbol':
+            props['image'] = resource_path(item['image'])
+        elif kind not in NATIVE_NODES:
             check(kind in SYMBOLS,'未知 kind '+str(kind))
-            image=put_template(SYMBOLS[kind])
-        props={'displayName':item.get('label',tag),'tag':tag,'image':image,'position':{'x':ox+x+w/2,'y':oy+y+h/2},'width':w,'height':h}
+            props['image'] = put_template(SYMBOLS[kind])
         if 'dataBindings' in item:props['dataBindings']=item['dataBindings']
         styles=dict(item.get('styles',{}))
+        if kind == 'native-text':
+            check('text' in styles, f'{tag} 的原生文字请写入 styles.text')
+        if kind == 'native-shape':
+            check('shape' in styles, f'{tag} 的原生形状请写入 styles.shape')
         styles.setdefault('_uuid',str(uuid.uuid5(uuid.NAMESPACE_URL,'ht-panel/'+bundle+'/'+name+'/'+tag)))
         styles.setdefault('preventDefaultWhenInteractive',False)
         if 'tab' in item:
@@ -92,7 +98,7 @@ def make_display(page,bundle,scale,put_template):
                 styles['2d.visible']=key==tabs[group]
         elif kind=='tab':
             raise ValueError('页签按钮需要 tab.group 与 tab.key '+tag)
-        nodes.append({'c':'ht.Node','i':len(nodes)+1,'p':props,'s':styles,'a':attrs})
+        nodes.append({'c':node_class,'i':len(nodes)+1,'p':props,'s':styles,'a':attrs})
     for group,key in tabs.items():
         check(key in buttons.get(group,set()),'找不到默认页签 '+group)
     for group,key in content:check(key in buttons.get(group,set()),'没有对应按钮 '+group+'/'+key)

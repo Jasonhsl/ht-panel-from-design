@@ -32,7 +32,7 @@
         },
         {
           "tag": "statusLight",
-          "kind": "svg",
+          "kind": "symbol",
           "label": "状态图标",
           "rect": [
             42,
@@ -40,13 +40,11 @@
             44,
             44
           ],
-          "attrs": {
-            "source": "assets/设施面板示例/status.svg"
-          }
+          "image": "assets/设施面板示例/status.svg"
         },
         {
           "tag": "onlineLabel",
-          "kind": "text",
+          "kind": "native-text",
           "label": "指标名称",
           "rect": [
             96,
@@ -54,10 +52,12 @@
             230,
             64
           ],
-          "attrs": {
+          "styles": {
             "text": "在线设备",
-            "color": "#abc7d8",
-            "font": "normal 16px \"Microsoft YaHei\",sans-serif"
+            "text.color": "#abc7d8",
+            "text.font": "normal 16px \"Microsoft YaHei\",sans-serif",
+            "text.align": "left",
+            "text.vAlign": "middle"
           }
         },
         {
